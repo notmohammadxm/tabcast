@@ -58,7 +58,7 @@ def _download(url: str, destination: Path) -> None:
     print()
 
 
-def _ensure_windows_ffmpeg() -> str:
+def _ensure_windows_ffmpeg(require_rtmps: bool = False) -> str:
     if platform.machine().lower() not in {"amd64", "x86_64", "x64"}:
         raise RuntimeError("Automatic FFmpeg download currently supports Windows x64 only.")
     target = TOOLS_DIR / "ffmpeg" / "ffmpeg.exe"
@@ -106,13 +106,13 @@ def _ensure_windows_ffmpeg() -> str:
     return str(target)
 
 
-def _ensure_linux_ffmpeg() -> str:
+def _ensure_linux_ffmpeg(require_rtmps: bool = False) -> str:
     machine = platform.machine().lower()
     if machine not in {"x86_64", "amd64"}:
         raise RuntimeError("Automatic FFmpeg download currently supports Linux x86_64 only; install a full FFmpeg build manually for this architecture.")
     target = TOOLS_DIR / "ffmpeg" / "ffmpeg"
     if target.exists():
-        ok, _ = _check_ffmpeg(str(target))
+        ok, _ = _check_ffmpeg(str(target), require_rtmps=require_rtmps)
         if ok:
             return str(target)
 
@@ -168,9 +168,9 @@ def find_ffmpeg(require_rtmps: bool = False) -> str:
 
     print("[TabCast] No compatible FFmpeg found; downloading a platform build…")
     if os.name == "nt":
-        downloaded = _ensure_windows_ffmpeg()
+        downloaded = _ensure_windows_ffmpeg(require_rtmps=require_rtmps)
     elif sys_platform_linux():
-        downloaded = _ensure_linux_ffmpeg()
+        downloaded = _ensure_linux_ffmpeg(require_rtmps=require_rtmps)
     else:
         raise RuntimeError("Automatic FFmpeg setup supports Windows x64 and Linux x86_64. Install FFmpeg with libx264 and RTMP support on this platform.\n" + "\n".join(failures))
     ok, detail = _check_ffmpeg(downloaded, require_rtmps=require_rtmps)

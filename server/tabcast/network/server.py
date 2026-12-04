@@ -26,7 +26,7 @@ class TabCastServer:
         options: EncodingOptions,
         destination: str,
         safe_destination: str,
-        playpath: str,
+        playpath: str = "",
     ) -> None:
         self.host = host
         self.port = port

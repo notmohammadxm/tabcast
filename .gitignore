@@ -4,3 +4,4 @@ __pycache__/
 server/.venv/
 server/.tools/
 *.log
+server/config.json

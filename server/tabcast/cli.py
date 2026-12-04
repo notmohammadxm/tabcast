@@ -4,7 +4,6 @@ import argparse
 import asyncio
 import getpass
 import logging
-import secrets
 import sys
 from pathlib import Path
 
@@ -20,7 +19,7 @@ from .config import (
 )
 from .network.server import TabCastServer
 from .streaming.ffmpeg import EncodingOptions
-from .utils import find_ffmpeg, verify_ffmpeg
+from .utils import find_ffmpeg, pairing_code, verify_ffmpeg
 
 
 def ask(prompt: str, default: str) -> str:
@@ -63,7 +62,7 @@ async def run_server(config: StreamConfig) -> None:
     ok, detail = verify_ffmpeg(ffmpeg, require_rtmps=require_rtmps)
     if not ok:
         raise RuntimeError(f"{detail}\nDetected FFmpeg: {ffmpeg}")
-    code = secrets.token_hex(3)
+    code = pairing_code()
     options = EncodingOptions(config.width, config.height, config.fps, config.video_bitrate_kbps, config.audio_bitrate_kbps)
     server = TabCastServer(
         "127.0.0.1",

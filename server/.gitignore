@@ -3,3 +3,5 @@ __pycache__/
 *.py[cod]
 *.log
 .tools/
+config.json
+config.json.tmp

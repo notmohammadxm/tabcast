@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import venv
@@ -29,10 +30,22 @@ def main() -> int:
         print("[TabCast] Creating isolated Python environment…")
         try:
             venv.EnvBuilder(with_pip=True, clear=False).create(VENV)
-        except (OSError, subprocess.SubprocessError) as exc:
-            print(f"[TabCast] Could not create the virtual environment: {exc}")
-            print("[TabCast] On Debian/Ubuntu, install the python3-venv package and run Start.sh again.")
-            return 1
+        except (OSError, subprocess.SubprocessError) as first_error:
+            if sys.platform.startswith("linux") and shutil.which("apt-get") and shutil.which("sudo"):
+                print("[TabCast] Python venv support is missing. Trying to install python3-venv automatically…")
+                try:
+                    subprocess.run(["sudo", "apt-get", "update"], check=True)
+                    subprocess.run(["sudo", "apt-get", "install", "-y", "python3-venv", "python3-pip"], check=True)
+                    if VENV.exists():
+                        shutil.rmtree(VENV, ignore_errors=True)
+                    venv.EnvBuilder(with_pip=True, clear=False).create(VENV)
+                except (OSError, subprocess.SubprocessError) as install_error:
+                    print(f"[TabCast] Automatic venv setup failed: {install_error}")
+                    return 1
+            else:
+                print(f"[TabCast] Could not create the virtual environment: {first_error}")
+                print("[TabCast] Install the Python venv/pip package for your distribution, then run Start again.")
+                return 1
 
     print("[TabCast] Checking/installing Python dependencies…")
     command = [

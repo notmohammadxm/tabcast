@@ -14,7 +14,7 @@ Each archive contains the Chrome extension, Python backend, a platform launcher,
 ## Requirements
 
 - Google Chrome 116 or newer.
-- Python 3.10 or newer (`python`/`python3` must be available on PATH).
+- Python 3.10 or newer. The launchers try to install it automatically when missing (Windows via winget; common Linux package managers via sudo).
 - Windows 10/11 x64, or Linux x86_64 (glibc-based distribution).
 - Internet access for the first backend launch (pip packages and, when needed, FFmpeg binary).
 - An RTMP or RTMPS ingest endpoint and its stream key.
@@ -25,7 +25,7 @@ Each archive contains the Chrome extension, Python backend, a platform launcher,
 2. Start the backend:
    - Windows: double-click `Start.bat`.
    - Linux: run `./Start.sh` from a terminal. If needed, use `chmod +x Start.sh` first.
-3. In the backend CLI, enter the RTMP publish URL (without the key), the stream key, and output settings. The stream key is hidden while typing and is not written to a config file or logs.
+3. On first launch, enter the RTMP publish URL, the stream key, and output settings. Signed values such as `token?s=signature` are accepted and passed to FFmpeg as a separate RTMP playpath.
 4. Copy the six-digit Pairing Code displayed by the backend.
 5. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the `extension` folder inside the extracted bundle.
 6. Open the tab that should be streamed. Click the TabCast extension icon, enter the Pairing Code, and click **Connect**.
@@ -34,7 +34,9 @@ Each archive contains the Chrome extension, Python backend, a platform launcher,
 
 ## Configuration
 
-The backend CLI prompts for:
+The JSON configuration contains `rtmp_url`, `stream_key`, `width`, `height`, `fps`, `video_bitrate_kbps`, `audio_bitrate_kbps`, and `port`. A template is provided as `server/config.example.json`. The real `server/config.json` is generated on first run and excluded from Git.
+
+The initial setup prompts for:
 
 | Setting | Default | Range |
 |---|---:|---:|
@@ -43,7 +45,7 @@ The backend CLI prompts for:
 | Video bitrate | 4500 Kbps | 500–20000 Kbps |
 | Audio bitrate | 128 Kbps | 64–320 Kbps |
 
-The local backend binds to `127.0.0.1:8765` only (fixed to match the extension). RTMP URL and stream key remain in the Python process; the extension receives only a temporary pairing code and media connection status. If port 8765 is already occupied, stop the other local service before starting TabCast.
+The local backend binds to `127.0.0.1:8765` only (fixed to match the extension). On first launch, settings are saved to `server/config.json` and loaded automatically on later launches. Run `Start.bat --configure` or `./Start.sh --configure` to replace them. The JSON file contains the stream key in plaintext: do not upload it, commit it, or share it. TabCast attempts to restrict its permissions to the current user on Linux/macOS. The extension receives only a temporary pairing code and media connection status. If port 8765 is already occupied, stop the other local service before starting TabCast.
 
 ## Architecture
 
@@ -93,14 +95,14 @@ Package both bundles:
 python scripts/package.py
 ```
 
-The GitHub Actions workflows run Python unit tests on Ubuntu and Windows. A push to `main` runs the release workflow, which creates/updates GitHub Release `v0.1.0` and attaches both ZIP files.
+The GitHub Actions workflows run Python unit tests on Ubuntu and Windows. A push to `main` runs the release workflow, which creates/updates the current tagged release and attaches both ZIP files.
 
 ## Security
 
 - The WebSocket server listens only on loopback (`127.0.0.1`).
 - The backend checks the Chrome extension Origin when present and requires a six-digit pairing code.
 - The pairing code is newly generated each backend run.
-- The stream key is entered with a hidden terminal prompt and is not persisted or intentionally logged. As required by FFmpeg's RTMP command-line interface, it is present in the local FFmpeg process arguments while streaming and may be visible to users/process-inspection tools on the same machine.
+- The stream key is stored in the local `server/config.json` for convenience, with restrictive file permissions on POSIX systems. It is also present in the local FFmpeg process arguments while streaming and may be visible to users/process-inspection tools on the same machine.
 - Only one active RTMP stream is accepted at a time.
 - Do not expose the backend port to a network interface or forward it through a router.
 

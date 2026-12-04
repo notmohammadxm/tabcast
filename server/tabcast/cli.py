@@ -1,14 +1,26 @@
 from __future__ import annotations
 
+import argparse
 import asyncio
 import getpass
 import logging
+import secrets
 import sys
+from pathlib import Path
 
-from .config import StreamConfig, parse_resolution, validate_int, validate_rtmp_url, validate_stream_key
+from .config import (
+    DEFAULT_CONFIG_PATH,
+    StreamConfig,
+    load_config,
+    parse_resolution,
+    save_config,
+    validate_int,
+    validate_rtmp_url,
+    validate_stream_key,
+)
 from .network.server import TabCastServer
 from .streaming.ffmpeg import EncodingOptions
-from .utils import find_ffmpeg, pairing_code, verify_ffmpeg
+from .utils import find_ffmpeg, verify_ffmpeg
 
 
 def ask(prompt: str, default: str) -> str:
@@ -42,21 +54,30 @@ def build_config() -> StreamConfig:
     fps = validate_int(ask("FPS", "30"), "FPS", 15, 60)
     video = validate_int(ask("Video bitrate (Kbps)", "4500"), "Video bitrate", 500, 20000)
     audio = validate_int(ask("Audio bitrate (Kbps)", "128"), "Audio bitrate", 64, 320)
-    # The extension intentionally uses a fixed loopback endpoint to keep pairing friction low.
     return StreamConfig(base_url, key, width, height, fps, video, audio, 8765)
 
 
 async def run_server(config: StreamConfig) -> None:
-    ffmpeg = find_ffmpeg()
-    ok, detail = verify_ffmpeg(ffmpeg)
+    require_rtmps = config.rtmp_url.lower().startswith("rtmps://")
+    ffmpeg = find_ffmpeg(require_rtmps=require_rtmps)
+    ok, detail = verify_ffmpeg(ffmpeg, require_rtmps=require_rtmps)
     if not ok:
         raise RuntimeError(f"{detail}\nDetected FFmpeg: {ffmpeg}")
-    code = pairing_code()
+    code = secrets.token_hex(3)
     options = EncodingOptions(config.width, config.height, config.fps, config.video_bitrate_kbps, config.audio_bitrate_kbps)
-    server = TabCastServer("127.0.0.1", config.port, code, ffmpeg, options, config.destination, config.safe_destination)
+    server = TabCastServer(
+        "127.0.0.1",
+        config.port,
+        code,
+        ffmpeg,
+        options,
+        config.destination,
+        config.safe_destination,
+        config.playpath,
+    )
 
     print("\n==========================================")
-    print("[OK] Configuration loaded (Stream Key kept out of logs)")
+    print("[OK] Configuration loaded (Stream Key is hidden)")
     print(f"[OK] FFmpeg: {ffmpeg}")
     print(f"[OK] Output: {config.width}x{config.height} @ {config.fps} FPS")
     print(f"[OK] WebSocket: ws://127.0.0.1:{config.port}")
@@ -69,9 +90,27 @@ async def run_server(config: StreamConfig) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="TabCast local RTMP streaming backend")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH, help="Path to the JSON configuration file")
+    parser.add_argument("--configure", action="store_true", help="Re-enter settings and overwrite the JSON configuration")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s %(name)s: %(message)s", datefmt="%H:%M:%S")
+
     try:
-        config = build_config()
+        if args.configure or not args.config.exists():
+            config = build_config()
+            save_config(config, args.config)
+            print(f"\n[OK] Configuration saved to: {args.config}")
+        else:
+            try:
+                config = load_config(args.config)
+                print(f"[OK] Loaded configuration: {args.config}")
+            except ValueError as exc:
+                print(f"[!] Saved configuration could not be loaded: {exc}")
+                print("[TabCast] Please enter the settings again.")
+                config = build_config()
+                save_config(config, args.config)
+                print(f"\n[OK] Configuration repaired and saved to: {args.config}")
         asyncio.run(run_server(config))
     except KeyboardInterrupt:
         print("\n[TabCast] Backend stopped.")

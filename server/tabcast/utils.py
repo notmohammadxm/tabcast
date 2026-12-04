@@ -46,7 +46,7 @@ def _check_ffmpeg(executable: str, require_rtmps: bool = False) -> tuple[bool, s
 def _download(url: str, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     print(f"[TabCast] Downloading {url}")
-    request = urllib.request.Request(url, headers={"User-Agent": "TabCast/0.1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "TabCast/0.2.0"})
     with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as output:
         total = int(response.headers.get("Content-Length", "0") or 0)
         received = 0

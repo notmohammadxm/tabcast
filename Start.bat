@@ -1,22 +1,49 @@
 @echo off
 setlocal
 cd /d "%~dp0server"
+
+set "PYTHON_CMD="
 where py >nul 2>nul
-if not errorlevel 1 goto use_py
-where python >nul 2>nul
-if not errorlevel 1 goto use_python
-echo [TabCast] Python 3.10+ was not found. Install Python and enable Add Python to PATH.
-pause
-exit /b 1
+if not errorlevel 1 (
+  py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
+  if not errorlevel 1 set "PYTHON_CMD=py -3"
+)
 
-:use_py
-py -3 bootstrap.py
-set "EXIT_CODE=%ERRORLEVEL%"
-if not "%EXIT_CODE%"=="0" pause
-exit /b %EXIT_CODE%
+if not defined PYTHON_CMD (
+  where python >nul 2>nul
+  if not errorlevel 1 (
+    python -c "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>nul
+    if not errorlevel 1 set "PYTHON_CMD=python"
+  )
+)
 
-:use_python
-python bootstrap.py
+if not defined PYTHON_CMD (
+  echo [TabCast] Python 3.10+ was not found. Trying to install Python 3.12 for this Windows user...
+  where winget >nul 2>nul
+  if errorlevel 1 (
+    echo [TabCast] winget is unavailable. Install Python 3.12 from https://www.python.org/downloads/windows/ and run Start.bat again.
+    pause
+    exit /b 1
+  )
+  winget install --id Python.Python.3.12 --exact --scope user --silent --accept-package-agreements --accept-source-agreements
+  if errorlevel 1 (
+    echo [TabCast] Automatic Python installation failed. Install Python 3.10+ and retry.
+    pause
+    exit /b 1
+  )
+  if exist "%LocalAppData%\Programs\Python\Python312\python.exe" set "PYTHON_CMD=%LocalAppData%\Programs\Python\Python312\python.exe"
+  if not defined PYTHON_CMD (
+    where py >nul 2>nul
+    if not errorlevel 1 set "PYTHON_CMD=py -3"
+  )
+  if not defined PYTHON_CMD (
+    echo [TabCast] Python was installed. Close this window and run Start.bat again so Windows can refresh PATH.
+    pause
+    exit /b 1
+  )
+)
+
+%PYTHON_CMD% bootstrap.py %*
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" pause
 exit /b %EXIT_CODE%

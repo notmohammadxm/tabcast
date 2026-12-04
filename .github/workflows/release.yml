@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          TAG="v0.1.0"
+          TAG="v0.2.0"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "TabCast $TAG" --notes-file docs_RELEASE_NOTES.md
           else
@@ -37,6 +37,6 @@ jobs:
       - name: Keep ZIPs as workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: tabcast-v0.1.0
+          name: tabcast-v0.2.0
           path: dist/*.zip
           if-no-files-found: error

@@ -1,0 +1,10 @@
+{
+  "rtmp_url": "rtmp://live.example.com/live",
+  "stream_key": "paste-your-stream-key-here",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "video_bitrate_kbps": 4500,
+  "audio_bitrate_kbps": 128,
+  "port": 8765
+}

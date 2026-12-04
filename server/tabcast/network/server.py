@@ -26,6 +26,7 @@ class TabCastServer:
         options: EncodingOptions,
         destination: str,
         safe_destination: str,
+        playpath: str,
     ) -> None:
         self.host = host
         self.port = port
@@ -34,6 +35,7 @@ class TabCastServer:
         self.options = options
         self.destination = destination
         self.safe_destination = safe_destination
+        self.playpath = playpath
         self._stream_lock = asyncio.Lock()
         self._active_stream_owner: ServerConnection | None = None
 
@@ -106,6 +108,7 @@ class TabCastServer:
                             self.options,
                             self.destination,
                             self.safe_destination,
+                            self.playpath,
                         )
                         await candidate.start()
                         pipeline = candidate

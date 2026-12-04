@@ -40,4 +40,24 @@ if [[ -z "$PYTHON_BIN" ]]; then
   exit 1
 fi
 
+if ! "$PYTHON_BIN" -m ensurepip --version >/dev/null 2>&1; then
+  echo "[TabCast] Python's venv/pip bootstrap component is missing. Trying to install it..."
+  if command -v apt-get >/dev/null 2>&1; then
+    sudo apt-get update
+    sudo apt-get install -y python3-venv python3-pip
+  elif command -v dnf >/dev/null 2>&1; then
+    sudo dnf install -y python3-pip
+  elif command -v zypper >/dev/null 2>&1; then
+    sudo zypper --non-interactive install python3-pip
+  else
+    echo "[TabCast] Could not automatically install ensurepip/venv support. Install the matching Python venv package and retry." >&2
+    exit 1
+  fi
+fi
+
+if ! "$PYTHON_BIN" -m ensurepip --version >/dev/null 2>&1; then
+  echo "[TabCast] Python venv/pip support is still unavailable. Check your distribution's python3-venv package." >&2
+  exit 1
+fi
+
 exec "$PYTHON_BIN" bootstrap.py "$@"

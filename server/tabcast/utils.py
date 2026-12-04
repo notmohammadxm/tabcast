@@ -20,7 +20,7 @@ def pairing_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
 
-def _check_ffmpeg(executable: str) -> tuple[bool, str]:
+def _check_ffmpeg(executable: str, require_rtmps: bool = False) -> tuple[bool, str]:
     try:
         encoders = subprocess.run([executable, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=20, check=False)
         protocols = subprocess.run([executable, "-hide_banner", "-protocols"], capture_output=True, text=True, timeout=20, check=False)
@@ -31,12 +31,13 @@ def _check_ffmpeg(executable: str) -> tuple[bool, str]:
     missing = []
     if "libx264" not in encoder_text:
         missing.append("libx264 encoder")
+    required_protocols = ["rtmp"] + (["rtmps"] if require_rtmps else [])
     unsupported_protocols = [
-        protocol for protocol in ("rtmp", "rtmps")
+        protocol for protocol in required_protocols
         if not re.search(rf"(?m)^\s*{protocol}\s*$", protocol_text)
     ]
     if unsupported_protocols:
-        missing.append("RTMP/RTMPS protocols (missing " + ", ".join(unsupported_protocols) + ")")
+        missing.append("required RTMP protocol support (missing " + ", ".join(unsupported_protocols) + ")")
     if missing:
         return False, "missing " + " and ".join(missing)
     return True, "ready"
@@ -62,7 +63,7 @@ def _ensure_windows_ffmpeg() -> str:
         raise RuntimeError("Automatic FFmpeg download currently supports Windows x64 only.")
     target = TOOLS_DIR / "ffmpeg" / "ffmpeg.exe"
     if target.exists():
-        ok, _ = _check_ffmpeg(str(target))
+        ok, _ = _check_ffmpeg(str(target), require_rtmps=require_rtmps)
         if ok:
             return str(target)
 
@@ -144,7 +145,7 @@ def _ensure_linux_ffmpeg() -> str:
     return str(target)
 
 
-def find_ffmpeg() -> str:
+def find_ffmpeg(require_rtmps: bool = False) -> str:
     """Find a suitable system/wheel binary, then download a platform build if needed."""
     candidates: list[str] = []
     system = shutil.which("ffmpeg")
@@ -160,7 +161,7 @@ def find_ffmpeg() -> str:
 
     failures: list[str] = []
     for candidate in candidates:
-        ok, detail = _check_ffmpeg(candidate)
+        ok, detail = _check_ffmpeg(candidate, require_rtmps=require_rtmps)
         if ok:
             return candidate
         failures.append(f"{candidate}: {detail}")
@@ -172,7 +173,7 @@ def find_ffmpeg() -> str:
         downloaded = _ensure_linux_ffmpeg()
     else:
         raise RuntimeError("Automatic FFmpeg setup supports Windows x64 and Linux x86_64. Install FFmpeg with libx264 and RTMP support on this platform.\n" + "\n".join(failures))
-    ok, detail = _check_ffmpeg(downloaded)
+    ok, detail = _check_ffmpeg(downloaded, require_rtmps=require_rtmps)
     if not ok:
         raise RuntimeError(f"Downloaded FFmpeg is not suitable ({detail}). Install a full FFmpeg build with libx264 and RTMP support manually.")
     return downloaded
@@ -182,10 +183,10 @@ def sys_platform_linux() -> bool:
     return platform.system().lower() == "linux"
 
 
-def verify_ffmpeg(executable: str) -> tuple[bool, str]:
-    ok, detail = _check_ffmpeg(executable)
+def verify_ffmpeg(executable: str, require_rtmps: bool = False) -> tuple[bool, str]:
+    ok, detail = _check_ffmpeg(executable, require_rtmps=require_rtmps)
     if not ok:
-        return False, f"FFmpeg {detail}. A full build with libx264 and RTMP support is required."
+        return False, f"FFmpeg {detail}. A full build with libx264 and the selected RTMP/RTMPS protocol is required."
     try:
         version = subprocess.run([executable, "-version"], capture_output=True, text=True, timeout=10, check=False)
         first_line = (version.stdout or version.stderr).splitlines()[0]

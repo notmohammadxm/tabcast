@@ -12,13 +12,18 @@ class EncodingOptions:
     audio_bitrate_kbps: int
 
 
-def build_ffmpeg_command(executable: str, options: EncodingOptions, destination: str) -> list[str]:
+def build_ffmpeg_command(
+    executable: str,
+    options: EncodingOptions,
+    destination: str,
+    playpath: str | None = None,
+) -> list[str]:
     width, height = options.width, options.height
     scale_filter = (
         f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
         f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1"
     )
-    return [
+    command = [
         executable,
         "-hide_banner", "-loglevel", "warning", "-nostats",
         "-thread_queue_size", "512",
@@ -41,5 +46,10 @@ def build_ffmpeg_command(executable: str, options: EncodingOptions, destination:
         "-ar", "44100", "-ac", "2",
         "-flvflags", "no_duration_filesize",
         "-f", "flv",
-        destination,
     ]
+    # A signed playpath may contain '?s=...' or other URL-looking characters.
+    # Pass it as a protocol option instead of concatenating it onto the RTMP URL.
+    if playpath is not None:
+        command.extend(["-rtmp_playpath", playpath])
+    command.append(destination)
+    return command

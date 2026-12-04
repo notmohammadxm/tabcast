@@ -1,0 +1,29 @@
+:root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #10141d; color: #eef2f8; }
+* { box-sizing: border-box; }
+body { width: 340px; margin: 0; background: #10141d; }
+.app { padding: 18px; }
+header { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; }
+.brand-mark { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; letter-spacing: -.05em; background: linear-gradient(135deg,#2563eb,#06b6d4); color: white; }
+h1 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+header p { margin: 2px 0 0; font-size: 11px; color: #8f9bad; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; margin-left: auto; box-shadow: 0 0 0 4px #64748b22; }
+.dot.online { background: #22c55e; box-shadow: 0 0 0 4px #22c55e22; }
+.panel { padding: 14px; border: 1px solid #293345; border-radius: 13px; background: #171e2b; }
+label { display: block; font-size: 11px; color: #a9b5c7; margin-bottom: 7px; }
+.connect-row { display: flex; gap: 7px; margin-bottom: 14px; }
+input { width: 0; flex: 1; background: #0e1420; color: #eef2f8; border: 1px solid #354258; border-radius: 8px; padding: 9px 10px; outline: none; font-size: 13px; letter-spacing: .12em; }
+input:focus { border-color: #3b82f6; }
+button { border: 0; border-radius: 8px; padding: 9px 12px; font-size: 12px; font-weight: 650; color: white; cursor: pointer; transition: opacity .15s, transform .15s; }
+button:disabled { opacity: .38; cursor: not-allowed; }
+button:not(:disabled):active { transform: translateY(1px); }
+.secondary { background: #34445e; }
+.primary { background: #2563eb; flex: 1; }
+.danger { background: #b42335; min-width: 84px; }
+.status-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; font-size: 11px; color: #9aa8bb; border-top: 1px solid #273143; }
+.status-row strong { color: #e5eaf2; font-weight: 600; }
+.tab-title { max-width: 175px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.actions button { min-height: 38px; }
+#message { min-height: 16px; margin: 10px 1px 0; color: #fbbf24; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+#message.success { color: #4ade80; }
+footer { margin-top: 7px; color: #718096; font-size: 10px; text-align: center; }

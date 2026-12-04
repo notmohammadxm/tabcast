@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TabCast</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand-mark">TC</div>
+      <div><h1>TabCast</h1><p>Chrome tab → RTMP</p></div>
+      <span id="connection-dot" class="dot"></span>
+    </header>
+
+    <section class="panel">
+      <label for="pairing-code">Backend Pairing Code</label>
+      <div class="connect-row">
+        <input id="pairing-code" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" autocomplete="off">
+        <button id="connect-button" class="secondary">Connect</button>
+      </div>
+      <div class="status-row"><span>Backend</span><strong id="backend-status">Disconnected</strong></div>
+      <div class="status-row"><span>Stream</span><strong id="stream-status">Idle</strong></div>
+      <div class="status-row"><span>Active tab</span><strong id="tab-title" class="tab-title">—</strong></div>
+    </section>
+
+    <div class="actions">
+      <button id="start-button" class="primary" disabled>Start streaming</button>
+      <button id="stop-button" class="danger" disabled>Stop</button>
+    </div>
+    <p id="message" role="status" aria-live="polite"></p>
+    <footer>Keep this Chrome profile open while streaming.</footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+dist/
+__pycache__/
+*.py[cod]
+server/.venv/
+server/.tools/
+*.log
